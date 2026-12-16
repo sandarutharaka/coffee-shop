@@ -89,7 +89,7 @@ export const siteConfig = {
         startProgress: 0.65,
         endProgress: 1,
         eyebrow: "PURE CRAFTSMANSHIP",
-        heading: "Great Coffee. No Compromise.",
+        heading: "Best coffee shop",
         description:
           "Carefully selected beans, thoughtfully crafted into every cup.",
       },

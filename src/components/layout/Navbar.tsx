@@ -40,11 +40,10 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${
-        isSolid
+      className={`fixed top-0 inset-x-0 z-50 transition-all duration-500 ${isSolid
           ? "bg-obsidian/90 backdrop-blur-md border-b border-subtle/80 shadow-[0_12px_36px_-18px_rgba(0,0,0,0.9)]"
           : "bg-gradient-to-b from-black/75 via-black/35 to-transparent border-b border-transparent"
-      }`}
+        }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-12">
         {/* Brand Logo */}
@@ -101,16 +100,14 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`relative py-2 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian rounded-sm ${
-                  isActive ? "text-caramel" : "text-latte hover:text-cream"
-                }`}
+                className={`relative py-2 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian rounded-sm ${isActive ? "text-caramel" : "text-latte hover:text-cream"
+                  }`}
               >
                 {item.label}
                 <span
                   aria-hidden="true"
-                  className={`absolute bottom-0 left-0 h-px bg-caramel transition-all duration-300 ${
-                    isActive ? "w-full opacity-100" : "w-0 opacity-0"
-                  }`}
+                  className={`absolute bottom-0 left-0 h-px bg-caramel transition-all duration-300 ${isActive ? "w-full opacity-100" : "w-0 opacity-0"
+                    }`}
                 />
               </Link>
             );
@@ -120,7 +117,7 @@ export function Navbar() {
         {/* Desktop CTA */}
         <div className="hidden md:flex items-center">
           <Button href="/menu" variant="primary" size="sm">
-            Explore Menu
+            Explore Items
           </Button>
         </div>
 
@@ -141,9 +138,8 @@ export function Navbar() {
       <div
         id="mobile-navigation-drawer"
         aria-hidden={!mobileOpen}
-        className={`md:hidden overflow-hidden transition-all duration-300 ease-out bg-obsidian/95 backdrop-blur-md border-b border-subtle/80 ${
-          mobileOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0 border-b-0 pointer-events-none"
-        }`}
+        className={`md:hidden overflow-hidden transition-all duration-300 ease-out bg-obsidian/95 backdrop-blur-md border-b border-subtle/80 ${mobileOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0 border-b-0 pointer-events-none"
+          }`}
       >
         <nav
           aria-label="Mobile navigation"
@@ -162,9 +158,8 @@ export function Navbar() {
                 tabIndex={mobileOpen ? 0 : -1}
                 aria-current={isActive ? "page" : undefined}
                 onClick={() => setOpenForPath(null)}
-                className={`flex items-center justify-between py-3.5 text-sm font-medium uppercase tracking-[0.18em] border-b border-subtle/40 transition-colors ${
-                  isActive ? "text-caramel" : "text-latte hover:text-cream"
-                }`}
+                className={`flex items-center justify-between py-3.5 text-sm font-medium uppercase tracking-[0.18em] border-b border-subtle/40 transition-colors ${isActive ? "text-caramel" : "text-latte hover:text-cream"
+                  }`}
               >
                 <span>{item.label}</span>
                 {isActive ? (
