@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { products } from "@/data/products";
 import { siteConfig } from "@/data/siteConfig";
 import { MenuCatalog } from "@/components/menu/MenuCatalog";
 import { FinalCTA } from "@/components/home/FinalCTA";
@@ -56,7 +55,7 @@ export default function MenuPage() {
 
       {/* Filterable Product Catalog */}
       <section aria-label="Menu items" className="bg-obsidian">
-        <MenuCatalog initialProducts={products} />
+        <MenuCatalog />
       </section>
 
       <FinalCTA />

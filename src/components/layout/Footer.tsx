@@ -1,9 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { signOut, useSession } from "next-auth/react";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { FacebookIcon, InstagramIcon } from "@/components/ui/SocialIcons";
 import { siteConfig } from "@/data/siteConfig";
+import { useMenu } from "@/providers/MenuProvider";
 
 export function Footer() {
+  const { businessSettings } = useMenu();
+  const { data: session, status } = useSession();
+
   return (
     <footer className="bg-espresso border-t border-subtle text-latte">
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12 py-16 sm:py-20">
@@ -41,31 +48,35 @@ export function Footer() {
                 </svg>
               </span>
               <span className="font-serif text-2xl font-medium text-cream">
-                {siteConfig.brand.name}
+                {businessSettings.shopName}
               </span>
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-muted">
               {siteConfig.brand.shortDescription}
             </p>
             <div className="flex items-center gap-3 pt-2">
-              <a
-                href={siteConfig.social.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${siteConfig.brand.name} on Instagram`}
-                className="inline-flex h-10 w-10 items-center justify-center border border-subtle bg-obsidian/50 text-latte hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
-              >
-                <InstagramIcon className="h-4 w-4" />
-              </a>
-              <a
-                href={siteConfig.social.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${siteConfig.brand.name} on Facebook`}
-                className="inline-flex h-10 w-10 items-center justify-center border border-subtle bg-obsidian/50 text-latte hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
-              >
-                <FacebookIcon className="h-4 w-4" />
-              </a>
+              {businessSettings.instagramUrl ? (
+                <a
+                  href={businessSettings.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${businessSettings.shopName} on Instagram`}
+                  className="inline-flex h-10 w-10 items-center justify-center border border-subtle bg-obsidian/50 text-latte hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
+                >
+                  <InstagramIcon className="h-4 w-4" />
+                </a>
+              ) : null}
+              {businessSettings.facebookUrl ? (
+                <a
+                  href={businessSettings.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${businessSettings.shopName} on Facebook`}
+                  className="inline-flex h-10 w-10 items-center justify-center border border-subtle bg-obsidian/50 text-latte hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
+                >
+                  <FacebookIcon className="h-4 w-4" />
+                </a>
+              ) : null}
             </div>
           </div>
 
@@ -97,27 +108,31 @@ export function Footer() {
               <li className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-caramel" aria-hidden="true" />
                 <span>
-                  {siteConfig.contact.addressLine1}
-                  <br />
-                  {siteConfig.contact.addressLine2}
+                  {businessSettings.addressLine1}
+                  {businessSettings.addressLine2 ? (
+                    <>
+                      <br />
+                      {businessSettings.addressLine2}
+                    </>
+                  ) : null}
                 </span>
               </li>
               <li className="flex items-center gap-3">
                 <Phone className="h-4 w-4 shrink-0 text-caramel" aria-hidden="true" />
                 <a
-                  href={`tel:${siteConfig.contact.phone.replace(/\s+/g, "")}`}
+                  href={`tel:${businessSettings.phone.replace(/\s+/g, "")}`}
                   className="hover:text-caramel transition-colors"
                 >
-                  {siteConfig.contact.phone}
+                  {businessSettings.phone}
                 </a>
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 shrink-0 text-caramel" aria-hidden="true" />
                 <a
-                  href={`mailto:${siteConfig.contact.email}`}
+                  href={`mailto:${businessSettings.email}`}
                   className="hover:text-caramel transition-colors break-all"
                 >
-                  {siteConfig.contact.email}
+                  {businessSettings.email}
                 </a>
               </li>
             </ul>
@@ -129,9 +144,9 @@ export function Footer() {
               Opening Hours
             </h2>
             <ul className="space-y-3 text-sm">
-              {siteConfig.contact.hours.map((slot) => (
+              {businessSettings.openingHours.map((slot, index) => (
                 <li
-                  key={slot.days}
+                  key={`${slot.days}-${index}`}
                   className="flex flex-col border-b border-subtle/60 pb-2.5 last:border-b-0 last:pb-0"
                 >
                   <span className="text-cream font-medium">{slot.days}</span>
@@ -144,12 +159,44 @@ export function Footer() {
 
         <div className="mt-14 pt-8 border-t border-subtle/70 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted">
           <p>
-            &copy; {siteConfig.brand.copyrightYear} {siteConfig.brand.name}. All
+            &copy; {siteConfig.brand.copyrightYear} {businessSettings.shopName}. All
             rights reserved.
           </p>
-          <p className="tracking-wide">
-            Crafted with dark-roast precision &amp; calm hospitality.
-          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            {status === "authenticated" && session?.user?.role === "admin" ? (
+              <>
+                <span className="text-latte/75">
+                  Signed in as {session.user.name}
+                </span>
+                <span aria-hidden="true" className="text-subtle">
+                  &middot;
+                </span>
+                <Link
+                  href="/admin"
+                  className="text-caramel hover:underline transition-colors"
+                >
+                  Admin Dashboard
+                </Link>
+                <span aria-hidden="true" className="text-subtle">
+                  &middot;
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void signOut({ callbackUrl: "/" })}
+                  className="text-latte/75 hover:text-caramel transition-colors cursor-pointer"
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <Link
+                href="/sign-in"
+                className="text-latte/75 hover:text-caramel transition-colors"
+              >
+                Admin Sign In
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </footer>

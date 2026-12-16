@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ProductImage } from "@/components/ui/ProductImage";
 import { siteConfig } from "@/data/siteConfig";
 import type { Product } from "@/types/product";
 
@@ -11,10 +11,9 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   return (
     <article className="group flex flex-col bg-espresso/90 border border-subtle/80 hover:border-caramel/50 transition-all duration-500 overflow-hidden shadow-[0_20px_50px_-24px_rgba(0,0,0,0.85)]">
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-obsidian">
-        <Image
+        <ProductImage
           src={product.image}
           alt={`${product.name} — ${product.description}`}
-          fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
           priority={priority}
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"

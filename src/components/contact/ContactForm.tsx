@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Send } from "lucide-react";
+import { AlertCircle, CheckCircle2, Send } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 interface ContactFormValues {
@@ -9,6 +9,7 @@ interface ContactFormValues {
   email: string;
   subject: string;
   message: string;
+  website: string; // Honeypot field (kept empty by human visitors)
 }
 
 type ContactFormErrors = Partial<Record<keyof ContactFormValues, string>>;
@@ -18,6 +19,7 @@ const initialValues: ContactFormValues = {
   email: "",
   subject: "",
   message: "",
+  website: "",
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -54,8 +56,8 @@ export function ContactForm() {
   const [values, setValues] = useState<ContactFormValues>(initialValues);
   const [errors, setErrors] = useState<ContactFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedPreview, setSubmittedPreview] =
-    useState<ContactFormValues | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const handleFieldChange = (
     field: keyof ContactFormValues,
@@ -65,13 +67,17 @@ export function ContactForm() {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: undefined }));
     }
-    if (submittedPreview) {
-      setSubmittedPreview(null);
+    if (successMessage) {
+      setSuccessMessage(null);
+    }
+    if (submitError) {
+      setSubmitError(null);
     }
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     const validationErrors = validateForm(values);
     if (Object.keys(validationErrors).length > 0) {
@@ -81,19 +87,48 @@ export function ContactForm() {
 
     setIsSubmitting(true);
     setErrors({});
+    setSubmitError(null);
+    setSuccessMessage(null);
 
     try {
-      // Future backend integration point:
-      // Replace this simulated frontend delay with:
-      // const response = await fetch("/api/contact", {
-      //   method: "POST",
-      //   headers: { "Content-Type": "application/json" },
-      //   body: JSON.stringify(values),
-      // });
-      await new Promise((resolve) => setTimeout(resolve, 350));
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: values.fullName.trim(),
+          email: values.email.trim(),
+          subject: values.subject.trim(),
+          message: values.message.trim(),
+          website: values.website,
+        }),
+      });
 
-      setSubmittedPreview({ ...values });
+      const payload = (await response.json()) as {
+        success: boolean;
+        message?: string;
+        errors?: ContactFormErrors;
+      };
+
+      if (!response.ok || !payload.success) {
+        if (payload.errors) {
+          setErrors(payload.errors);
+        }
+        setSubmitError(
+          payload.message ??
+            "Unable to submit your enquiry right now. Please try again later."
+        );
+        return;
+      }
+
+      setSuccessMessage(
+        payload.message ??
+          "Your enquiry was accepted by the mail service. Our team will respond soon."
+      );
       setValues(initialValues);
+    } catch {
+      setSubmitError(
+        "Network error while sending your enquiry. Please check your connection and try again."
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -118,7 +153,21 @@ export function ContactForm() {
         </p>
       </div>
 
-      {submittedPreview ? (
+      {/* Hidden honeypot field for basic spam protection */}
+      <div className="sr-only" aria-hidden="true">
+        <label htmlFor="contact-website">Leave this field empty</label>
+        <input
+          id="contact-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={values.website}
+          onChange={(e) => handleFieldChange("website", e.target.value)}
+        />
+      </div>
+
+      {successMessage ? (
         <div
           role="status"
           aria-live="polite"
@@ -126,21 +175,22 @@ export function ContactForm() {
         >
           <div className="flex items-center gap-2.5 text-caramel font-semibold">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>Development Mode — Validated Enquiry Preview</span>
+            <span>Enquiry Submitted</span>
           </div>
-          <p className="leading-relaxed text-latte/90">
-            Thank you,{" "}
-            <span className="text-cream font-medium">
-              {submittedPreview.fullName}
-            </span>
-            . Your enquiry passed frontend validation, and no email was sent
-            because the{" "}
-            <code className="px-1.5 py-0.5 bg-espresso text-caramel text-xs">
-              /api/contact
-            </code>{" "}
-            (Nodemailer / Gmail SMTP) backend is not connected in this frontend
-            build yet.
-          </p>
+          <p className="leading-relaxed text-latte/90">{successMessage}</p>
+        </div>
+      ) : null}
+
+      {submitError ? (
+        <div
+          role="alert"
+          className="border border-red-400/50 bg-obsidian/85 p-5 text-sm text-red-200 space-y-1.5"
+        >
+          <div className="flex items-center gap-2.5 text-red-300 font-semibold">
+            <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Submission Failed</span>
+          </div>
+          <p className="leading-relaxed">{submitError}</p>
         </div>
       ) : null}
 
@@ -159,6 +209,7 @@ export function ContactForm() {
             type="text"
             autoComplete="name"
             required
+            disabled={isSubmitting}
             aria-required="true"
             aria-invalid={Boolean(errors.fullName)}
             aria-describedby={
@@ -167,7 +218,7 @@ export function ContactForm() {
             value={values.fullName}
             onChange={(e) => handleFieldChange("fullName", e.target.value)}
             placeholder="Your full name"
-            className="w-full bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors"
+            className="w-full bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors disabled:opacity-60"
           />
           {errors.fullName ? (
             <p
@@ -194,13 +245,14 @@ export function ContactForm() {
             type="email"
             autoComplete="email"
             required
+            disabled={isSubmitting}
             aria-required="true"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "contact-email-error" : undefined}
             value={values.email}
             onChange={(e) => handleFieldChange("email", e.target.value)}
             placeholder="you@example.com"
-            className="w-full bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors"
+            className="w-full bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors disabled:opacity-60"
           />
           {errors.email ? (
             <p
@@ -227,6 +279,7 @@ export function ContactForm() {
           name="subject"
           type="text"
           required
+          disabled={isSubmitting}
           aria-required="true"
           aria-invalid={Boolean(errors.subject)}
           aria-describedby={
@@ -235,7 +288,7 @@ export function ContactForm() {
           value={values.subject}
           onChange={(e) => handleFieldChange("subject", e.target.value)}
           placeholder="Private events, wholesale beans, or general enquiry"
-          className="w-full bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors"
+          className="w-full bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors disabled:opacity-60"
         />
         {errors.subject ? (
           <p
@@ -261,6 +314,7 @@ export function ContactForm() {
           name="message"
           rows={5}
           required
+          disabled={isSubmitting}
           aria-required="true"
           aria-invalid={Boolean(errors.message)}
           aria-describedby={
@@ -269,7 +323,7 @@ export function ContactForm() {
           value={values.message}
           onChange={(e) => handleFieldChange("message", e.target.value)}
           placeholder="Tell us how we can help..."
-          className="w-full resize-y bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors"
+          className="w-full resize-y bg-obsidian/85 border border-subtle px-4 py-3 text-sm text-cream placeholder:text-muted/70 focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors disabled:opacity-60"
         />
         {errors.message ? (
           <p
@@ -290,7 +344,7 @@ export function ContactForm() {
           disabled={isSubmitting}
           className="w-full sm:w-auto"
         >
-          <span>{isSubmitting ? "Validating..." : "Send Message"}</span>
+          <span>{isSubmitting ? "Sending..." : "Send Message"}</span>
           <Send className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
