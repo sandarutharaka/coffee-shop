@@ -14,6 +14,7 @@ import {
   Settings,
   Tags,
   UserRound,
+  UsersRound,
   X,
 } from "lucide-react";
 import type { AuthenticatedUser } from "@/lib/auth-guards";
@@ -44,6 +45,12 @@ const navItems = [
     label: "Categories",
     href: "/admin/categories",
     icon: Tags,
+    matchExact: false,
+  },
+  {
+    label: "Customers",
+    href: "/admin/customers",
+    icon: UsersRound,
     matchExact: false,
   },
   {

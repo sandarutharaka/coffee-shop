@@ -1,4 +1,5 @@
 import type { Category as CategoryDto } from "@/types/category";
+import type { AdminCustomer } from "@/types/customer";
 import type { Product as ProductDto } from "@/types/product";
 import type { BusinessSettings } from "@/types/settings";
 
@@ -105,6 +106,33 @@ export function serializeSettings(doc: RawSettingsDoc): BusinessSettings {
     })),
     instagramUrl: doc.instagramUrl ?? "",
     facebookUrl: doc.facebookUrl ?? "",
+    updatedAt: toIsoString(doc.updatedAt),
+  };
+}
+
+interface RawCustomerDoc {
+  _id: unknown;
+  name: string;
+  email: string;
+  profilePicture?: string | null;
+  phoneNumber?: string;
+  address?: string;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+}
+
+export function serializeCustomer(doc: RawCustomerDoc): AdminCustomer {
+  const id = String(doc._id);
+  return {
+    _id: id,
+    id,
+    name: doc.name,
+    email: doc.email,
+    profilePicture: doc.profilePicture ?? null,
+    phoneNumber: doc.phoneNumber ?? "",
+    address: doc.address ?? "",
+    role: "customer",
+    createdAt: toIsoString(doc.createdAt),
     updatedAt: toIsoString(doc.updatedAt),
   };
 }

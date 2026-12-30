@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowRight,
+  CalendarCheck,
   CheckCircle2,
   Coffee,
   Edit3,
@@ -13,6 +14,8 @@ import {
   Plus,
   RefreshCw,
   Tags,
+  UserPlus,
+  UsersRound,
   XCircle,
 } from "lucide-react";
 import { StatCard } from "@/components/admin/dashboard/StatCard";
@@ -20,6 +23,7 @@ import { ProductStatusBadge } from "@/components/admin/ui/ProductStatusBadge";
 import { ProductImage } from "@/components/ui/ProductImage";
 import { apiRequest } from "@/lib/api-client";
 import { formatLkr } from "@/lib/format";
+import type { CustomerCountSummary } from "@/types/customer";
 import type { Product } from "@/types/product";
 
 interface AdminStatsPayload {
@@ -39,6 +43,11 @@ interface AdminStatsPayload {
 
 export default function AdminOverviewPage() {
   const [stats, setStats] = useState<AdminStatsPayload | null>(null);
+  const [customerStats, setCustomerStats] =
+    useState<CustomerCountSummary | null>(null);
+  const [customerStatsError, setCustomerStatsError] = useState<string | null>(
+    null
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,28 +56,43 @@ export default function AdminOverviewPage() {
   const handleRetry = useCallback(() => {
     setIsLoading(true);
     setError(null);
+    setCustomerStatsError(null);
     setReloadTick((prev) => prev + 1);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    apiRequest<AdminStatsPayload>("/api/admin/stats")
-      .then((data) => {
-        if (cancelled) return;
-        setStats(data);
+    Promise.allSettled([
+      apiRequest<AdminStatsPayload>("/api/admin/stats"),
+      apiRequest<CustomerCountSummary>("/api/admin/customers/count"),
+    ]).then(([statsResult, customerResult]) => {
+      if (cancelled) return;
+
+      if (statsResult.status === "fulfilled") {
+        setStats(statsResult.value);
         setError(null);
-        setIsLoading(false);
-      })
-      .catch((err) => {
-        if (cancelled) return;
+      } else {
         setError(
-          err instanceof Error
-            ? err.message
+          statsResult.reason instanceof Error
+            ? statsResult.reason.message
             : "Unable to load dashboard statistics."
         );
-        setIsLoading(false);
-      });
+      }
+
+      if (customerResult.status === "fulfilled") {
+        setCustomerStats(customerResult.value);
+        setCustomerStatsError(null);
+      } else {
+        setCustomerStatsError(
+          customerResult.reason instanceof Error
+            ? customerResult.reason.message
+            : "Unable to load customer statistics."
+        );
+      }
+
+      setIsLoading(false);
+    });
 
     return () => {
       cancelled = true;
@@ -165,6 +189,78 @@ export default function AdminOverviewPage() {
               subtitle="Hidden from public website"
               icon={XCircle}
               tone="warning"
+            />
+          </div>
+        ) : null}
+      </section>
+
+      {/* Customer Statistics */}
+      <section aria-label="Customer statistics" className="space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[#8B796B]">
+            Customer Overview
+          </h2>
+          <Link
+            href="/admin/customers"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#8B5E3C] hover:underline"
+          >
+            <span>View All Customers</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {customerStatsError ? (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-xl border border-[#DC2626]/35 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertCircle
+                className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                aria-hidden="true"
+              />
+              <p className="text-xs text-[#291C14]">{customerStatsError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5DDD3] bg-[#F8F6F2] px-3 py-1.5 text-xs font-medium text-[#291C14] hover:bg-white cursor-pointer"
+            >
+              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          </div>
+        ) : isLoading ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-32 animate-pulse rounded-xl border border-[#E5DDD3] bg-white"
+              />
+            ))}
+          </div>
+        ) : customerStats ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <StatCard
+              title="Total Customers"
+              value={customerStats.totalCustomers}
+              subtitle="Registered customers"
+              icon={UsersRound}
+              tone="default"
+            />
+            <StatCard
+              title="New Customers Today"
+              value={customerStats.newCustomersToday}
+              subtitle="Joined since midnight"
+              icon={UserPlus}
+              tone="success"
+            />
+            <StatCard
+              title="New Customers This Month"
+              value={customerStats.newCustomersThisMonth}
+              subtitle="Joined this calendar month"
+              icon={CalendarCheck}
+              tone="accent"
             />
           </div>
         ) : null}

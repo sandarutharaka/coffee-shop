@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, RefreshCw, Search, X } from "lucide-react";
+import { AlertCircle, ArrowUpDown, RefreshCw, Search, X } from "lucide-react";
 import { ProductCard } from "@/components/ui/ProductCard";
 import { Button } from "@/components/ui/Button";
 import { apiRequest } from "@/lib/api-client";
 import type { Category } from "@/types/category";
 import type { Product } from "@/types/product";
+
+type SortOption = "default" | "price-asc" | "price-desc" | "name-asc";
 
 interface PublicProductsPayload {
   items: Product[];
@@ -21,6 +23,7 @@ export function MenuCatalog() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<SortOption>("default");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +80,7 @@ export function MenuCatalog() {
   const filteredProducts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
 
-    return products.filter((product) => {
+    const matched = products.filter((product) => {
       const matchesCategory =
         activeCategoryId === "All" || product.categoryId === activeCategoryId;
       const matchesSearch =
@@ -88,11 +91,23 @@ export function MenuCatalog() {
 
       return matchesCategory && matchesSearch;
     });
-  }, [products, activeCategoryId, searchQuery]);
+
+    if (sortBy === "price-asc") {
+      return [...matched].sort((a, b) => a.price - b.price);
+    }
+    if (sortBy === "price-desc") {
+      return [...matched].sort((a, b) => b.price - a.price);
+    }
+    if (sortBy === "name-asc") {
+      return [...matched].sort((a, b) => a.name.localeCompare(b.name));
+    }
+    return matched;
+  }, [products, activeCategoryId, searchQuery, sortBy]);
 
   const handleResetFilters = () => {
     setSelectedCategoryId("All");
     setSearchQuery("");
+    setSortBy("default");
   };
 
   return (
@@ -109,13 +124,13 @@ export function MenuCatalog() {
             type="button"
             aria-pressed={activeCategoryId === "All"}
             onClick={() => setSelectedCategoryId("All")}
-            className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] border transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel ${
+            className={`rounded-lg px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] border transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel ${
               activeCategoryId === "All"
                 ? "bg-caramel text-obsidian border-caramel"
                 : "bg-espresso/60 text-latte border-subtle/80 hover:border-caramel/60 hover:text-cream"
             }`}
           >
-            All
+            All Products
           </button>
 
           {categories.map((category) => {
@@ -126,7 +141,7 @@ export function MenuCatalog() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setSelectedCategoryId(category.id)}
-                className={`px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] border transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel ${
+                className={`rounded-lg px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] border transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel ${
                   isActive
                     ? "bg-caramel text-obsidian border-caramel"
                     : "bg-espresso/60 text-latte border-subtle/80 hover:border-caramel/60 hover:text-cream"
@@ -138,33 +153,56 @@ export function MenuCatalog() {
           })}
         </div>
 
-        {/* Search Field */}
-        <div className="relative w-full lg:w-72">
-          <label htmlFor="menu-search" className="sr-only">
-            Search menu items
-          </label>
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
-            aria-hidden="true"
-          />
-          <input
-            id="menu-search"
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search coffee, tea, pastries..."
-            className="w-full bg-espresso/80 border border-subtle/90 py-2.5 pl-10 pr-9 text-sm text-cream placeholder:text-muted focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear search query"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-cream transition-colors"
+        {/* Search & Sort Controls */}
+        <div className="flex w-full flex-col sm:flex-row lg:w-auto items-stretch sm:items-center gap-3">
+          <div className="relative w-full sm:w-64 lg:w-72">
+            <label htmlFor="menu-search" className="sr-only">
+              Search menu items
+            </label>
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"
+              aria-hidden="true"
+            />
+            <input
+              id="menu-search"
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Search coffee, tea, pastries..."
+              className="w-full rounded-lg bg-espresso/80 border border-subtle/90 py-2.5 pl-10 pr-9 text-sm text-cream placeholder:text-muted focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search query"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-cream transition-colors cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
+          </div>
+
+          <div className="relative shrink-0">
+            <label htmlFor="menu-sort" className="sr-only">
+              Sort products
+            </label>
+            <ArrowUpDown
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted"
+              aria-hidden="true"
+            />
+            <select
+              id="menu-sort"
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as SortOption)}
+              className="w-full sm:w-48 appearance-none rounded-lg bg-espresso/80 border border-subtle/90 py-2.5 pl-9 pr-8 text-xs font-medium text-cream focus:border-caramel focus:outline-none focus:ring-1 focus:ring-caramel transition-colors cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
+              <option value="default">Sort: Default</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="name-asc">Name: A to Z</option>
+            </select>
+          </div>
         </div>
       </div>
 

@@ -82,7 +82,7 @@ export function AuthSplitShell({
         </main>
 
         <p className="text-xs text-[#8B796B]">
-          &copy; {siteConfig.brand.copyrightYear} {siteConfig.brand.name}. Frontend UI preview — authentication will be connected in a future backend phase.
+          &copy; {siteConfig.brand.copyrightYear} {siteConfig.brand.name}. All rights reserved.
         </p>
       </div>
 

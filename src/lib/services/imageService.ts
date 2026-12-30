@@ -1,4 +1,5 @@
 import {
+  CLOUDINARY_CUSTOMERS_FOLDER,
   CloudinaryConfigError,
   type CloudinaryUploadResult,
   destroyCloudinaryImage,
@@ -12,6 +13,15 @@ export async function uploadProductImageBuffer(
   buffer: Buffer
 ): Promise<CloudinaryUploadResult> {
   return uploadImageBufferToCloudinary(buffer);
+}
+
+export async function uploadCustomerAvatarBuffer(
+  buffer: Buffer
+): Promise<CloudinaryUploadResult> {
+  return uploadImageBufferToCloudinary(buffer, {
+    folder: CLOUDINARY_CUSTOMERS_FOLDER,
+    prefix: "avatar",
+  });
 }
 
 async function recordPendingCleanup(

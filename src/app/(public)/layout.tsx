@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { CartDrawer } from "@/components/cart/CartDrawer";
+import { CartToastViewport } from "@/components/cart/CartToastViewport";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
@@ -10,11 +13,15 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
       >
         Skip to main content
       </a>
-      <Navbar />
+      <Suspense fallback={<div className="h-20 bg-obsidian" />}>
+        <Navbar />
+      </Suspense>
       <main id="main-content" className="flex-1 w-full">
         {children}
       </main>
       <Footer />
+      <CartDrawer />
+      <CartToastViewport />
     </div>
   );
 }

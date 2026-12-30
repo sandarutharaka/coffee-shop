@@ -63,7 +63,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         await connectToDatabase();
 
         const user = await User.findOne({ email }).select("+passwordHash");
-        if (!user || user.role !== "admin") {
+        if (
+          !user ||
+          (user.role !== "admin" && user.role !== "customer")
+        ) {
           return null;
         }
 
@@ -77,6 +80,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: user.name,
           email: user.email,
           role: user.role,
+          image: user.profilePicture ?? null,
         };
       },
     }),
@@ -85,14 +89,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = "admin";
+        token.role = user.role;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = String(token.id ?? token.sub ?? "");
-        session.user.role = (token.role as UserRole) ?? "admin";
+        session.user.role = token.role as UserRole;
       }
       return session;
     },

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Manrope, Playfair_Display } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import { siteConfig } from "@/data/siteConfig";
+import { CartProvider } from "@/providers/CartProvider";
 import { MenuProvider } from "@/providers/MenuProvider";
 import "./globals.css";
 
@@ -41,7 +42,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full font-sans">
         <SessionProvider>
-          <MenuProvider>{children}</MenuProvider>
+          <MenuProvider>
+            <CartProvider>{children}</CartProvider>
+          </MenuProvider>
         </SessionProvider>
       </body>
     </html>

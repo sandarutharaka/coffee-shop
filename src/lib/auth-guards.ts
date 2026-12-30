@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { fail } from "@/lib/api-response";
 import { connectToDatabase } from "@/lib/db";
@@ -10,6 +10,10 @@ export interface AuthenticatedUser {
   name: string;
   email: string;
   role: UserRole;
+  profilePicture?: string | null;
+  address?: string;
+  phoneNumber?: string;
+  createdAt?: string;
 }
 
 /**
@@ -27,7 +31,7 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
   try {
     await connectToDatabase();
     const userDoc = await User.findById(userId)
-      .select("name email role")
+      .select("name email role profilePicture address phoneNumber createdAt")
       .lean();
 
     if (!userDoc) {
@@ -39,6 +43,10 @@ export async function getCurrentUser(): Promise<AuthenticatedUser | null> {
       name: userDoc.name,
       email: userDoc.email,
       role: userDoc.role,
+      profilePicture: userDoc.profilePicture ?? null,
+      address: userDoc.address ?? undefined,
+      phoneNumber: userDoc.phoneNumber ?? undefined,
+      createdAt: userDoc.createdAt ? userDoc.createdAt.toISOString() : undefined,
     };
   } catch {
     return null;
@@ -76,14 +84,64 @@ export async function requireAdmin(): Promise<AuthGuardResult> {
   return authResult;
 }
 
+export async function requireCustomer(): Promise<AuthGuardResult> {
+  const authResult = await requireAuth();
+  if (authResult.errorResponse) {
+    return authResult;
+  }
+
+  if (authResult.user.role !== "customer") {
+    return {
+      user: null,
+      errorResponse: fail(
+        "Permission denied. Customer account required.",
+        403
+      ),
+    };
+  }
+
+  return authResult;
+}
+
 /**
  * Server Component page guard for `/admin` routes.
  * Redirects unauthenticated or non-admin visitors to `/sign-in`.
  */
 export async function requireAdminPage(): Promise<AuthenticatedUser> {
   const user = await getCurrentUser();
-  if (!user || user.role !== "admin") {
+  if (!user) {
     redirect("/sign-in?callbackUrl=/admin");
   }
+  if (user.role !== "admin") {
+    notFound();
+  }
   return user;
+}
+
+/**
+ * Server Component page guard for `/account` routes.
+ * Unauthenticated visitors go to `/signin`; admins are routed to `/admin`.
+ */
+export async function requireCustomerPage(): Promise<AuthenticatedUser> {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect("/signin");
+  }
+  if (user.role !== "customer") {
+    redirect("/admin");
+  }
+  return user;
+}
+
+/**
+ * Server Component guard for guest-only customer auth routes (`/signin`, `/signup`).
+ */
+export async function requireGuestPage(): Promise<void> {
+  const user = await getCurrentUser();
+  if (user?.role === "customer") {
+    redirect("/");
+  }
+  if (user?.role === "admin") {
+    redirect("/admin");
+  }
 }

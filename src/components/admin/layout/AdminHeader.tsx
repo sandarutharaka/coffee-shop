@@ -59,6 +59,12 @@ function getBreadcrumbs(pathname: string): BreadcrumbItem[] {
       { label: "Categories" },
     ];
   }
+  if (pathname === "/admin/customers") {
+    return [
+      { label: "Admin", href: "/admin" },
+      { label: "Customers" },
+    ];
+  }
   if (pathname === "/admin/settings") {
     return [
       { label: "Admin", href: "/admin" },

@@ -21,9 +21,18 @@ export function FeaturedProducts() {
     let cancelled = false;
 
     apiRequest<PublicProductsPayload>("/api/products?featured=true&limit=8")
-      .then((payload) => {
+      .then(async (payload) => {
         if (cancelled) return;
-        setFeaturedProducts(payload.items);
+        if (payload.items.length > 0) {
+          setFeaturedProducts(payload.items);
+          setIsLoading(false);
+          return;
+        }
+        const fallback = await apiRequest<PublicProductsPayload>(
+          "/api/products?limit=8"
+        );
+        if (cancelled) return;
+        setFeaturedProducts(fallback.items);
         setIsLoading(false);
       })
       .catch(() => {

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { v2 as cloudinary } from "cloudinary";
 
 export const CLOUDINARY_PRODUCTS_FOLDER = "coffee-shop/products";
+export const CLOUDINARY_CUSTOMERS_FOLDER = "coffee-shop/customers";
 
 export class CloudinaryConfigError extends Error {
   constructor(message: string) {
@@ -61,20 +62,23 @@ export function isCloudinaryConfigured(): boolean {
 }
 
 /**
- * Uploads a validated image Buffer to Cloudinary inside `coffee-shop/products`
+ * Uploads a validated image Buffer to Cloudinary inside the specified folder
  * using a unique generated identifier and returns the exact secure URL and public ID.
  */
 export async function uploadImageBufferToCloudinary(
-  buffer: Buffer
+  buffer: Buffer,
+  options?: { folder?: string; prefix?: string }
 ): Promise<CloudinaryUploadResult> {
   const client = getConfiguredCloudinary();
-  const uniqueId = `coffee-${crypto.randomUUID()}`;
+  const folder = options?.folder ?? CLOUDINARY_PRODUCTS_FOLDER;
+  const prefix = options?.prefix ?? "coffee";
+  const uniqueId = `${prefix}-${crypto.randomUUID()}`;
 
   return new Promise<CloudinaryUploadResult>((resolve, reject) => {
     const uploadStream = client.uploader.upload_stream(
       {
-        folder: CLOUDINARY_PRODUCTS_FOLDER,
-        asset_folder: CLOUDINARY_PRODUCTS_FOLDER,
+        folder,
+        asset_folder: folder,
         public_id: uniqueId,
         resource_type: "image",
         overwrite: false,

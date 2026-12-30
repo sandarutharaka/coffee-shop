@@ -1,14 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { LogIn, Menu, ShoppingBag, X } from "lucide-react";
+import { SignOutButton } from "@/components/auth/SignOutButton";
 import { siteConfig } from "@/data/siteConfig";
 import { Button } from "@/components/ui/Button";
+import { useCart } from "@/providers/CartProvider";
 
 export function Navbar() {
   const pathname = usePathname();
+  const { data: session } = useSession();
+  const { getCartCount, isHydrated, openCart } = useCart();
+  const cartCount = isHydrated ? getCartCount() : 0;
+  const role = session?.user?.role;
+
+  const navLinks = useMemo(() => {
+    const base = [...siteConfig.navigation];
+    if (role === "customer") {
+      base.push({ label: "My Account", href: "/account" });
+    } else if (role === "admin") {
+      base.push({ label: "Admin", href: "/admin" });
+    }
+    return base;
+  }, [role]);
   const [isScrolled, setIsScrolled] = useState(false);
   const [openForPath, setOpenForPath] = useState<string | null>(null);
   const mobileOpen = openForPath === pathname;
@@ -88,8 +105,8 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-8 lg:gap-10">
-          {siteConfig.navigation.map((item) => {
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-7 lg:gap-9">
+          {navLinks.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
@@ -115,23 +132,86 @@ export function Navbar() {
         </nav>
 
         {/* Desktop CTA */}
-        <div className="hidden md:flex items-center">
+        <div className="hidden md:flex items-center gap-3">
+          <button
+            type="button"
+            onClick={openCart}
+            aria-label={`Open shopping cart${cartCount > 0 ? ` (${cartCount} items)` : ""}`}
+            className="relative inline-flex h-9 w-9 items-center justify-center rounded-sm border border-subtle/70 bg-espresso/60 text-latte hover:border-caramel hover:text-caramel transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
+          >
+            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            {cartCount > 0 ? (
+              <span className="absolute -right-1.5 -top-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-caramel px-1 text-[10px] font-bold leading-none text-obsidian">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            ) : null}
+          </button>
+
+          {role === "customer" || role === "admin" ? (
+            <SignOutButton
+              iconOnly
+              iconClassName="h-4 w-4 text-red-400 group-hover:text-red-300"
+              className="group inline-flex h-9 w-9 items-center justify-center rounded-sm border border-red-500/35 bg-espresso/60 hover:border-red-400/70 hover:bg-red-950/30 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+            />
+          ) : (
+            <Link
+              href="/signin"
+              aria-label="Sign in"
+              title="Sign In"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-subtle/70 bg-espresso/60 text-latte hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+
           <Button href="/menu" variant="primary" size="sm">
             Explore Items
           </Button>
         </div>
 
-        {/* Mobile Hamburger Toggle */}
-        <button
-          type="button"
-          onClick={() => setOpenForPath(mobileOpen ? null : pathname)}
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-navigation-drawer"
-          aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-          className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-sm border border-subtle/80 bg-espresso/80 text-cream hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Mobile Cart, Auth Icon + Hamburger Toggle */}
+        <div className="md:hidden flex items-center gap-2">
+          <button
+            type="button"
+            onClick={openCart}
+            aria-label={`Open shopping cart${cartCount > 0 ? ` (${cartCount} items)` : ""}`}
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-sm border border-subtle/80 bg-espresso/80 text-cream hover:border-caramel hover:text-caramel transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
+          >
+            <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+            {cartCount > 0 ? (
+              <span className="absolute -right-1 -top-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-caramel px-1 text-[10px] font-bold leading-none text-obsidian">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            ) : null}
+          </button>
+
+          {role === "customer" || role === "admin" ? (
+            <SignOutButton
+              iconOnly
+              iconClassName="h-5 w-5 text-red-400"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-red-500/35 bg-espresso/80 hover:border-red-400/70 hover:bg-red-950/30 transition-colors cursor-pointer disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+            />
+          ) : (
+            <Link
+              href="/signin"
+              aria-label="Sign in"
+              title="Sign In"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-subtle/80 bg-espresso/80 text-cream hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
+            >
+              <LogIn className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpenForPath(mobileOpen ? null : pathname)}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-navigation-drawer"
+            aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-sm border border-subtle/80 bg-espresso/80 text-cream hover:border-caramel hover:text-caramel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-caramel"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Animated Mobile Menu */}
@@ -145,7 +225,7 @@ export function Navbar() {
           aria-label="Mobile navigation"
           className="flex flex-col px-6 pt-3 pb-7 gap-1"
         >
-          {siteConfig.navigation.map((item) => {
+          {navLinks.map((item) => {
             const isActive =
               item.href === "/"
                 ? pathname === "/"
@@ -168,7 +248,7 @@ export function Navbar() {
               </Link>
             );
           })}
-          <div className="pt-5">
+          <div className="pt-5 flex flex-col gap-3">
             <Button
               href="/menu"
               variant="primary"
